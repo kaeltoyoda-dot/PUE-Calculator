@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Center Energy Optimization Simulator</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --it-color: #3b82f6;
+            --cooling-color: #06b6d4;
+            --elec-color: #f59e0b;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-top: 0;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem;
+            color: var(--text-main);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 1.5rem;
+        }
+
+        .control-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        select, input[type="range"] {
+            width: 100%;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 0.5rem;
+            font-size: 1rem;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            padding: 0;
+            height: 6px;
+            margin-top: 10px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+        }
+
+        .results {
+            background-color: var(--bg-color);
+            padding: 1.5rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+
+        .pue-display {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--accent);
+            text-align: center;
+            margin: 1.5rem 0;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 40px;
+            display: flex;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 1rem;
+        }
+
+        .bar-segment {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: bold;
+            transition: width 0.3s ease;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.5rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .legend-item span {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            margin-right: 4px;
+            border-radius: 2px;
+        }
+
+        @media (max-width: 768px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Data Center Energy Optimization Simulator</h1>
+        
+        <div class="grid">
+            <div class="controls">
+                <div class="control-group">
+                    <label for="itLoad">IT Load Demand <span id="itLoadVal">10.0 MW</span></label>
+                    <input type="range" id="itLoad" min="1" max="20" step="0.5" value="10">
+                </div>
+
+                <div class="control-group">
+                    <label for="ambientTemp">Ambient Outdoor Temp <span id="ambientTempVal">20 °C</span></label>
+                    <input type="range" id="ambientTemp" min="-10" max="45" step="1" value="20">
+                </div>
+
+                <div class="control-group">
+                    <label for="coolingArch">Cooling Architecture</label>
+                    <select id="coolingArch">
+                        <option value="legacy">Legacy Air (Chilled Water + CRAH)</option>
+                        <option value="liquid">Direct-to-Chip Liquid (CDU + Dry Cooler)</option>
+                        <option value="immersion">Total Immersion Cooling</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="powerTopology">Power Distribution Topology</label>
+                    <select id="powerTopology">
+                        <option value="traditional">Traditional AC (Double Conversion)</option>
+                        <option value="eco">High-Efficiency AC (Eco-Mode)</option>
+                        <option value="dc">Direct DC Distribution (380V/800V)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="results">
+                <div style="text-align: center; color: var(--text-muted); font-weight: bold;">Calculated PUE</div>
+                <div class="pue-display" id="pueVal">1.00</div>
+
+                <div class="metric">
+                    <span style="color: var(--it-color)">IT Compute Load:</span>
+                    <strong id="outIT">10.00 MW</strong>
+                </div>
+                <div class="metric">
+                    <span style="color: var(--cooling-color)">Mechanical (Cooling):</span>
+                    <strong id="outCooling">0.00 MW</strong>
+                </div>
+                <div class="metric">
+                    <span style="color: var(--elec-color)">Electrical Losses:</span>
+                    <strong id="outElec">0.00 MW</strong>
+                </div>
+                <div class="metric" style="border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1rem;">
+                    <span>Total Facility Power:</span>
+                    <strong id="outTotal">10.00 MW</strong>
+                </div>
+
+                <div class="chart-container">
+                    <div id="barIT" class="bar-segment" style="background-color: var(--it-color); width: 33%;"></div>
+                    <div id="barCooling" class="bar-segment" style="background-color: var(--cooling-color); width: 33%;"></div>
+                    <div id="barElec" class="bar-segment" style="background-color: var(--elec-color); width: 33%;"></div>
+                </div>
+                
+                <div class="legend">
+                    <div class="legend-item"><span style="background-color: var(--it-color)"></span>IT</div>
+                    <div class="legend-item"><span style="background-color: var(--cooling-color)"></span>Cooling</div>
+                    <div class="legend-item"><span style="background-color: var(--elec-color)"></span>Electrical</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const els = {
+            itLoad: document.getElementById('itLoad'),
+            ambientTemp: document.getElementById('ambientTemp'),
+            coolingArch: document.getElementById('coolingArch'),
+            powerTopology: document.getElementById('powerTopology'),
+            itLoadVal: document.getElementById('itLoadVal'),
+            ambientTempVal: document.getElementById('ambientTempVal'),
+            pueVal: document.getElementById('pueVal'),
+            outIT: document.getElementById('outIT'),
+            outCooling: document.getElementById('outCooling'),
+            outElec: document.getElementById('outElec'),
+            outTotal: document.getElementById('outTotal'),
+            barIT: document.getElementById('barIT'),
+            barCooling: document.getElementById('barCooling'),
+            barElec: document.getElementById('barElec')
+        };
+
+        function calculate() {
+            const itLoad = parseFloat(els.itLoad.value);
+            const temp = parseFloat(els.ambientTemp.value);
+            const cooling = els.coolingArch.value;
+            const power = els.powerTopology.value;
+
+            els.itLoadVal.innerText = itLoad.toFixed(1) + " MW";
+            els.ambientTempVal.innerText = temp + " °C";
+
+            // Electrical Loss Calculation
+            let elecMultiplier = 0.12; // Traditional AC
+            if (power === 'eco') elecMultiplier = 0.05;
+            if (power === 'dc') elecMultiplier = 0.02;
+
+            const pElec = itLoad * elecMultiplier;
+
+            // Thermodynamic Cooling Calculation
+            let coolingMultiplier = 0;
+            if (cooling === 'legacy') {
+                // High baseline fan power + heavy compressor load above 15C
+                coolingMultiplier = 0.20 + (temp > 15 ? (temp - 15) * 0.025 : 0);
+            } else if (cooling === 'liquid') {
+                // Lower baseline + dry coolers handle high temp better
+                coolingMultiplier = 0.05 + (temp > 30 ? (temp - 30) * 0.015 : 0);
+            } else if (cooling === 'immersion') {
+                // Negligible fan power + extremely high economization threshold
+                coolingMultiplier = 0.02 + (temp > 35 ? (temp - 35) * 0.01 : 0);
+            }
+
+            const pCooling = itLoad * coolingMultiplier;
+            const pTotal = itLoad + pElec + pCooling;
+            const pue = pTotal / itLoad;
+
+            // Update DOM
+            els.outIT.innerText = itLoad.toFixed(2) + " MW";
+            els.outCooling.innerText = pCooling.toFixed(2) + " MW";
+            els.outElec.innerText = pElec.toFixed(2) + " MW";
+            els.outTotal.innerText = pTotal.toFixed(2) + " MW";
+            els.pueVal.innerText = pue.toFixed(2);
+
+            // Update Chart
+            els.barIT.style.width = (itLoad / pTotal * 100) + "%";
+            els.barCooling.style.width = (pCooling / pTotal * 100) + "%";
+            els.barElec.style.width = (pElec / pTotal * 100) + "%";
+        }
+
+        // Attach listeners
+        els.itLoad.addEventListener('input', calculate);
+        els.ambientTemp.addEventListener('input', calculate);
+        els.coolingArch.addEventListener('change', calculate);
+        els.powerTopology.addEventListener('change', calculate);
+
+        // Initial calc
+        calculate();
+    </script>
+</body>
+</html>
